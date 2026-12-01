@@ -5,25 +5,23 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 // generate accessToken and refreshToken
-const generateAccessAndRefreshToken = async(userId) => {
+const generateAccessAndRefreshToken = async (userId) => {
+  try {
+    const user = await User.findById(userId);
+    const accessToken = user.generateAccessToken();
+    const refreshToken = user.generateRefreshToken();
 
-try {
-    
-        const user = await User.findById(userId)
-        const accessToken = user.generateAccessToken()
-        const refreshToken = user.generateRefreshToken()
-    
-        user.refreshToken = refreshToken
-        user.save({validateBeforeSave: false})
-    
-        return{accessToken, refreshToken}
-} catch (error) {
-    throw new ApiError(500, "Something went wronge while generate Access and refresh token")
-    
-}
+    user.refreshToken = refreshToken;
+    user.save({ validateBeforeSave: false });
 
-
-}
+    return { accessToken, refreshToken };
+  } catch (error) {
+    throw new ApiError(
+      500,
+      "Something went wronge while generate Access and refresh token",
+    );
+  }
+};
 
 // register user controller
 const registerUser = asyncHandler(async (req, res) => {
@@ -61,52 +59,86 @@ const registerUser = asyncHandler(async (req, res) => {
 });
 
 // login user controller
-const logInUser = asyncHandler(async(req, res)=> {
+const logInUser = asyncHandler(async (req, res) => {
+  const { userName, email, password } = req.body;
 
-    const {userName, email, password} = req.body
-     
-    if(!(userName || email)){
-        throw new ApiError(400, "userName and email are required")
-    }
+  if (!(userName || email)) {
+    throw new ApiError(400, "userName and email are required");
+  }
 
-    if(!password){
-        throw new ApiError(400, "Password is required")
-    }
+  if (!password) {
+    throw new ApiError(400, "Password is required");
+  }
 
-    // check the user in database
-    const user = await User.findOne({
-      $or:[ {userName}, {email}]
-    })
+  // check the user in database
+  const user = await User.findOne({
+    $or: [{ userName }, { email }],
+  });
 
-    if(!user){
-      throw new ApiError(400, "User dosenot exist and Go back first register")
-    }
+  if (!user) {
+    throw new ApiError(400, "User dosenot exist and Go back first register");
+  }
 
-    // compare the password
-    const isPasswordCorrect = await user.isPasswordCorrect(password)
+  // compare the password
+  const isPasswordCorrect = await user.isPasswordCorrect(password);
 
-    if(!isPasswordCorrect){
-      throw new ApiError(400, "Invalid user credentail password")
-    }
+  if (!isPasswordCorrect) {
+    throw new ApiError(400, "Invalid user credentail password");
+  }
 
-    // generate accessToken and refresh token
+  // generate accessToken and refresh token
 
-    const {accessToken, refreshToken} = await generateAccessAndRefreshToken(user._id)
+  const { accessToken, refreshToken } = await generateAccessAndRefreshToken(
+    user._id,
+  );
 
-    // 
-    const logInUser = await User.findById(user._id).select("-password -refreshToken")
+  //
+  const logInUser = await User.findById(user._id).select(
+    "-password -refreshToken",
+  );
 
-    const option = {
-      httpOnly: true,
-      secure: true,
-    }
+  const option = {
+    httpOnly: true,
+    secure: true,
+  };
 
-    return res.status(200)
+  return res
+    .status(200)
     .cookie("accessToken", accessToken, option)
     .cookie("refreshToken", refreshToken, option)
-    .json(new ApiResponse(200, {user:logInUser}, "User login successFully"))
-    
+    .json(new ApiResponse(200, { user: logInUser }, "User login successFully"));
+});
 
-})
+// logout user
 
-export { registerUser, logInUser };
+const logOutUser = asyncHandler(async (req, res) => {
+  // Remove refresh token from database
+  await User.findByIdAndUpdate(
+    req.user._id,
+    {
+      $unset: {
+        refreshToken: 1,
+      },
+    },
+    {
+      new: true,
+    }
+  );
+
+  // Cookie options
+  const options = {
+    httpOnly: true,
+    secure: true,
+  };
+
+  return res
+    .status(200)
+    .clearCookie("accessToken", options)
+    .clearCookie("refreshToken", options)
+    .json(
+      new ApiResponse(200, {}, "User logout successfully")
+    );
+});
+
+
+export { registerUser, logInUser, logOutUser };
