@@ -1,14 +1,17 @@
 
 import express, { Router } from "express"
-import { registerUser, logInUser} from "../controllers/auth.controller.js";
+import { registerUser, logInUser, logOutUser} from "../controllers/auth.controller.js";
+import { verifyJWT } from "../middleware/auth.middleware.js";
 const route = express.Router()
 
 
 
-// register user
+// register route
 route.post("/register", registerUser )
-// logIn user
+// logIn route
 route.post("/login", logInUser)
+// logOut route
+route.post("/logout", verifyJWT, logOutUser)
 
 
 
