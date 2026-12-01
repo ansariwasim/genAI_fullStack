@@ -1,8 +1,13 @@
 
 import express from "express";
 const app = express()
+import cookieParser from "cookie-parser";
 
-app.use(express.json())
+
+// middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 
 
