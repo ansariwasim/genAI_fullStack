@@ -3,6 +3,7 @@ import { User } from "../models/user.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { TokenBlackList } from "../models/blacklist.model.js";
 
 // generate accessToken and refreshToken
 const generateAccessAndRefreshToken = async (userId) => {
@@ -109,36 +110,30 @@ const logInUser = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, { user: logInUser }, "User login successFully"));
 });
 
+
 // logout user
-
 const logOutUser = asyncHandler(async (req, res) => {
-  // Remove refresh token from database
-  await User.findByIdAndUpdate(
-    req.user._id,
-    {
-      $unset: {
-        refreshToken: 1,
-      },
-    },
-    {
-      new: true,
-    }
-  );
+   
+  const token = req.cookies?.token
 
-  // Cookie options
+  if(token){
+    await TokenBlackList.create({token})
+  }
+
   const options = {
     httpOnly: true,
     secure: true,
   };
-
-  return res
-    .status(200)
-    .clearCookie("accessToken", options)
+  
+ return res.status(200)
+     .clearCookie("accessToken", options)
     .clearCookie("refreshToken", options)
-    .json(
-      new ApiResponse(200, {}, "User logout successfully")
-    );
+    .json({
+    message: "User logged out successfully"
+  })
 });
+
+
 
 
 export { registerUser, logInUser, logOutUser };
