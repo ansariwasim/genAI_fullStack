@@ -11,7 +11,7 @@ route.post("/register", registerUser )
 // logIn route
 route.post("/login", logInUser)
 // logOut route
-route.post("/logout", verifyJWT, logOutUser)
+route.post("/logout", logOutUser)
 
 
 
