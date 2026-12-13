@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import { User } from "../models/user.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { TokenBlackList } from "../models/blacklist.model.js";
 
 const verifyJWT = asyncHandler(async (req, res, next) => {
   try {
@@ -19,6 +20,13 @@ const verifyJWT = asyncHandler(async (req, res, next) => {
     // Check if token exists
     if (!token) {
       throw new ApiError(401, "Unauthorized request: Token not found");
+    }
+
+    // 
+    const isTokenBlackListed = await TokenBlackList.findOne({token})
+
+    if(isTokenBlackListed){
+     throw new ApiError(401, "token is invalid")
     }
 
     // Verify token
