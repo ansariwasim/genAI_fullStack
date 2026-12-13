@@ -134,6 +134,20 @@ const logOutUser = asyncHandler(async (req, res) => {
 });
 
 
+// getMe user
+const getMe = asyncHandler(async(req,res)=>{
 
+  const user = await User.findById(req.user._id)
 
-export { registerUser, logInUser, logOutUser };
+  if(!user){
+    throw new ApiError(400, "unauthorized user")
+  }
+
+  return res.status(200)
+  .json(new ApiResponse(200, {user:{
+    email:user.email,userName: user.userName
+  }}, "Fetching user successfully"))
+
+})
+
+export { registerUser, logInUser, logOutUser, getMe };
