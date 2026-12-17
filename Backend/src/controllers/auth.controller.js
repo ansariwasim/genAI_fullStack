@@ -112,25 +112,33 @@ const logInUser = asyncHandler(async (req, res) => {
 
 
 // logout user
-const logOutUser = asyncHandler(async (req, res) => {
-   
-  const token = req.cookies?.token
 
-  if(token){
-    await TokenBlackList.create({token})
+const logOutUser = asyncHandler(async (req, res) => {
+
+  const accessToken = req.cookies?.accessToken;
+  const refreshToken = req.cookies?.refreshToken;
+
+  if (accessToken) {
+    await TokenBlackList.create({ token: accessToken });
+  }
+
+  if (refreshToken) {
+    await TokenBlackList.create({ token: refreshToken });
   }
 
   const options = {
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
   };
-  
- return res.status(200)
-     .clearCookie("accessToken", options)
+
+  return res
+    .status(200)
+    .clearCookie("accessToken", options)
     .clearCookie("refreshToken", options)
     .json({
-    message: "User logged out successfully"
-  })
+      message: "User logged out successfully",
+    });
 });
 
 
